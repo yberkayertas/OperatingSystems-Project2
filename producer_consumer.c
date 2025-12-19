@@ -5,50 +5,41 @@
 #include <unistd.h>
 
 #define BUFFER_SIZE 25
+int produce_even() { return (rand() % 2500 + 1) * 2;}
 
 int buffer[BUFFER_SIZE];
-int count = 0;
+int count = 0; //Number of items in the buffer
 
-sem_t empty, full;
+sem_t full, empty;
 pthread_mutex_t lock;
-
-/* Generates even numbers between 1 and 5000 */
-int produce_even() {
-    return (rand() % 2500 + 1) * 2;
-}
 
 void* producer(void* arg) {
     while (1) {
         int item = produce_even();
-
-        sem_wait(&empty);                 // Wait for empty slot
-        pthread_mutex_lock(&lock);        // Enter critical section
-
+        sem_wait(&empty);                 
+        pthread_mutex_lock(&lock);        
         buffer[count] = item;
         count++;
         printf("[PRODUCER] Produced %d | Count: %d\n", item, count);
+        pthread_mutex_unlock(&lock);     
+        sem_post(&full);                 
 
-        pthread_mutex_unlock(&lock);      // Exit critical section
-        sem_post(&full);                  // Signal full slot
-
-        sleep(rand() % 2);
+        sleep(rand() % 2); // Sleep for a random period
     }
     return NULL;
 }
 
 void* consumer(void* arg) {
     while (1) {
-        sem_wait(&full);                  // Wait for full slot
-        pthread_mutex_lock(&lock);        // Enter critical section
-
+        sem_wait(&full);                  
+        pthread_mutex_lock(&lock);        
         int item = buffer[count - 1];
         count--;
         printf("[CONSUMER] Consumed %d | Count: %d\n", item, count);
+        pthread_mutex_unlock(&lock);     
+        sem_post(&empty);                 
 
-        pthread_mutex_unlock(&lock);      // Exit critical section
-        sem_post(&empty);                 // Signal empty slot
-
-        sleep(rand() % 2);
+        sleep(rand() % 2); // Sleep for a random period
     }
     return NULL;
 }
